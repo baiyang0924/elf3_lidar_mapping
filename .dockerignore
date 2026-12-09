@@ -1,0 +1,7 @@
+*
+!src
+!requirements.txt
+!scripts
+!test
+!pytest.ini
+!Dockerfile

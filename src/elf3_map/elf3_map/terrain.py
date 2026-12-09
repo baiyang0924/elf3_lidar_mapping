@@ -1,9 +1,13 @@
 """保留未知区的高度栅格与平地支撑净空校验。"""
+
 import numpy as np
 from scipy import ndimage as ndi
 
+
 class Terrain:
-    def __init__(self, points, ground_z, resolution=.12, step=.05, height=1.55, radius=.33):
+    def __init__(
+        self, points, ground_z, resolution=0.12, step=0.05, height=1.55, radius=0.33
+    ):
         self.res = resolution
         if not len(points) or not np.isfinite(points).all():
             raise ValueError("缺少有效点云")
@@ -32,12 +36,12 @@ class Terrain:
         # 需要头顶以上的测量证据。室外无顶棚或稀疏回波会降低通过率，保持未知。
         observed = floor_ok & overhead & ~obstacle
         rr = int(np.ceil(radius / resolution))
-        y, x = np.ogrid[-rr:rr+1, -rr:rr+1]
-        foot = np.hypot(x, y) <= radius / resolution + .5
+        y, x = np.ogrid[-rr : rr + 1, -rr : rr + 1]
+        foot = np.hypot(x, y) <= radius / resolution + 0.5
         self.safe = ndi.binary_erosion(observed, structure=foot, border_value=0)
         high = ndi.maximum_filter(np.where(floor_ok, floor, -np.inf), footprint=foot)
         low = ndi.minimum_filter(floor, footprint=foot)
-        self.safe &= (high - low <= step)
+        self.safe &= high - low <= step
         self.floor = floor
         self.occupancy = np.full(shape, -1, dtype=np.int8)
         self.occupancy[observed] = 0
@@ -48,7 +52,7 @@ class Terrain:
         return int(row), int(col)
 
     def xy(self, rc):
-        return self.origin + (np.array(rc)[::-1] + .5) * self.res
+        return self.origin + (np.array(rc)[::-1] + 0.5) * self.res
 
     def contains(self, cell):
         return all(0 <= v < n for v, n in zip(cell, self.safe.shape))
@@ -56,9 +60,9 @@ class Terrain:
     def clear(self, a, b):
         # 采超覆盖栅格，路径恰好经过格角时左右相邻格也要安全。
         a, b = np.array(a), np.array(b)
-        n = max(2, int(np.ceil(np.linalg.norm(b - a) / (.25 * self.res))) + 1)
+        n = max(2, int(np.ceil(np.linalg.norm(b - a) / (0.25 * self.res))) + 1)
         coords = np.linspace(a, b, n)
-        for offset in ((-.01, -.01), (-.01, .01), (.01, -.01), (.01, .01)):
+        for offset in ((-0.01, -0.01), (-0.01, 0.01), (0.01, -0.01), (0.01, 0.01)):
             ij = np.floor((coords + offset - self.origin) / self.res).astype(int)
             if (ij < 0).any() or (ij >= np.array(self.safe.shape[::-1])).any():
                 return False

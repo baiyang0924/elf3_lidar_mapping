@@ -1,0 +1,33 @@
+{
+  "环境": "Windows 原生 ROS 2 Humble，本机 AMD Ryzen 9 7945HX，持续合成深度流，CPU 单核为 100%",
+  "时长秒": 15,
+  "订阅Hz": {
+    "filtered_body": 5.0,
+    "map_points": 3.86,
+    "path_checked": 3.84,
+    "pose": 3.84
+  },
+  "进程": {
+    "RViz2": {
+      "CPU百分比": 1.7,
+      "RSS_MiB": 565.9
+    },
+    "operator": {
+      "CPU百分比": 0.3,
+      "RSS_MiB": 100.4
+    },
+    "mapper": {
+      "CPU百分比": 12.1,
+      "RSS_MiB": 111.2
+    },
+    "fixture": {
+      "CPU百分比": 0.1,
+      "RSS_MiB": 94.1
+    },
+    "filter": {
+      "CPU百分比": 2.0,
+      "RSS_MiB": 113.1
+    }
+  },
+  "物理速度发布者": 0
+}

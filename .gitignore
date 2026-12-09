@@ -1,6 +1,7 @@
 .env
 .work/
 .venv/
+.venv-linux/
 build/
 install/
 log/

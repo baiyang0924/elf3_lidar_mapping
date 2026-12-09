@@ -18,6 +18,9 @@ out=$(mktemp "$ROOT/evidence/private/inventory.XXXXXX")
   ps -eo comm,pcpu,rss --sort=-pcpu | head -20 || true
   ros2 topic list -t
   timeout 6 ros2 run tf2_ros tf2_monitor || true
+  timeout 4 ros2 topic echo --once --qos-reliability best_effort "${ELF3_JOINT_TOPIC:-/joint_states}" || true
 } > "$out" 2>&1
+(cd "$ROOT/evidence/private" && timeout 15 ros2 run tf2_tools view_frames >> "$out" 2>&1) || true
+export PYTHONUNBUFFERED=1
 python3 "$ROOT/scripts/interfaces.py" "$out" "$ROOT/docs/environment.md"
 echo "接口表写入 docs/environment.md，原始采样仅存 evidence/private/"

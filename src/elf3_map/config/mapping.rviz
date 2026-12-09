@@ -27,6 +27,7 @@ Visualization Manager:
       Color Transformer: AxisColor
       Axis: Z
       Size (Pixels): 3
+      Alpha: 0.6
       Style: Points
     - Class: rviz_default_plugins/PointCloud2
       Name: 自体滤波前
