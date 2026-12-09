@@ -1,0 +1,58 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: 显示
+Visualization Manager:
+  Global Options:
+    Fixed Frame: elf3_world
+    Background Color: 22; 30; 39
+    Frame Rate: 20
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: 尺度网格
+      Enabled: true
+      Cell Size: 1
+    - Class: rviz_default_plugins/RobotModel
+      Name: 精灵三代
+      Enabled: true
+      Description Topic:
+        Value: /elf3_map/robot_description
+        Durability Policy: Transient Local
+      Visual Enabled: true
+    - Class: rviz_default_plugins/PointCloud2
+      Name: 高度点云
+      Enabled: true
+      Topic:
+        Value: /elf3_map/map_points
+        Reliability Policy: Best Effort
+      Color Transformer: AxisColor
+      Axis: Z
+      Size (Pixels): 3
+      Style: Points
+    - Class: rviz_default_plugins/PointCloud2
+      Name: 自体滤波前
+      Enabled: false
+      Topic:
+        Value: /elf3_map/raw_body
+        Reliability Policy: Best Effort
+      Color Transformer: FlatColor
+      Color: 255; 96; 86
+    - Class: rviz_default_plugins/PointCloud2
+      Name: 自体滤波后
+      Enabled: false
+      Topic:
+        Value: /elf3_map/filtered_body
+        Reliability Policy: Best Effort
+      Color Transformer: FlatColor
+      Color: 57; 224; 180
+    - Class: rviz_default_plugins/Path
+      Name: 已校验路径
+      Enabled: true
+      Topic:
+        Value: /elf3_map/path_checked
+      Color: 235; 168; 62
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 6
+      Pitch: 0.55
+      Yaw: 0.85
