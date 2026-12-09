@@ -19,3 +19,7 @@
 本次路径 C 的桌面运行时为 Windows 11、RoboStack ROS 2 Humble 与 Python 3.11。另在临时虚拟机内实际运行 Docker、Ubuntu 22.04 的 Humble 镜像和系统 Python 3.10。系统内核由虚拟机提供，容器用户态为 Jammy；容器用作构建/测试，运行性能数据取自桌面原生进程。固定基础镜像的 amd64 清单为 `sha256:82a392264742a757c697c11b2ec9967dc856f60c87bd14fe2e889b0b767bf1c1`。[官方机体 IMU](https://wiki.bxirobotics.com/elf3/developer/bxi_imu/)
 
 官方安装包目录在 2026-12-09 返回 `BXI_Control_v261209.apk`（160487321 字节）及同名 .sha256。功能参考官方指南和用户截图，接口依据固定提交源码与现场 ROS 图。[官方下载](https://download.bxirobotics.com/%E6%8E%A7%E5%88%B6APP/Android) · [官方指南](https://wiki.bxirobotics.com/software/app_guide_v2/)
+
+容器雷达回放使用官方 `bxi_rc_slam_v261208_amd64.tar.gz`，SHA-256 为 `fbab6e62a1dc557c1ca35a818d4d448d69b0e1fe5d8e01ef48d88a8f3bbb7fe4`。解压到隔离目录后，加载其中 install/local_setup.bash，使用 livox_ros_driver2 消息与 pointlio_mapping 节点。QEMU 运行 4 个虚拟 CPU，验证用的所有输入均来自回放。边界规划实测使用从固定提交编译的 explore_lite、Humble 版 Nav2 和 NavfnPlanner。物理传感器驱动、原始 bxi_nav 全套源码构建和目标板性能仍待现场核实。[厂商 SLAM 发布目录](https://download.bxirobotics.com/ELF3/bxi_rc_slam)
+
+交付目录内 `runs/verified-lidar/sensor-bag/sensor-bag_0.db3` 的 SHA-256 为 `fc31b6fd1dda7a50b9d47d5c9b0b89f19c76725ec421364b0019a87ee2005bc2`。文件通过 SQLite 完整性快检，176 帧扫描、3,600 条雷达 IMU、360 条机体 IMU、360 条关节状态和 36 条电池消息均可从数据库逐条读取。

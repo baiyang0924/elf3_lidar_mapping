@@ -151,14 +151,28 @@ def main():
         help="使用已安装的厂商 Point-LIO 和 Livox 消息回放静止雷达台架",
     )
     ap.add_argument("--rate", type=float, default=1.0)
+    ap.add_argument("--bag", type=Path, help="复用同一脚本生成的对应模式的数据包")
+    ap.add_argument("--planner", choices=("local", "nav2"), default="local")
+    ap.add_argument(
+        "--mapping-only",
+        action="store_true",
+        help="雷达台架建图验收：要求不同时间的位姿和地图，记录可通行路径的实际结果",
+    )
     cfg = ap.parse_args()
-    root = Path(__file__).resolve().parents[1]
+    if cfg.mapping_only and not cfg.lidar:
+        ap.error("--mapping-only 仅用于静止雷达台架")
+    root = Path(__file__).absolute().parents[1]
     folder = Path(os.getenv("ELF3_TEST_OUTPUT", str(root / "runs"))) / (
         "bag-test-" + str(time.time_ns())
     )
     folder.mkdir(parents=True)
-    bag = folder / "sensor-bag"
-    make_bag(bag, cfg.model, cfg.lidar)
+    # Windows 的 SQLite 插件可使用 ASCII 替代盘符，避免展开为含中文的真实路径。
+    bag = cfg.bag.absolute() if cfg.bag else folder / "sensor-bag"
+    if cfg.bag:
+        if not (bag / "metadata.yaml").is_file():
+            ap.error("未找到完整的 rosbag2 数据包")
+    else:
+        make_bag(bag, cfg.model, cfg.lidar)
     env = {
         **os.environ,
         "ELF3_ALLOW_MOTION": "0",
@@ -178,10 +192,11 @@ def main():
         "elf3_map",
         "mapping.launch.py",
         "mode:=" + ("lidar" if cfg.lidar else "depth"),
-        "planner:=local",
+        "planner:=" + cfg.planner,
         "sensor_frame:=torso_link",
         "use_sim_time:=true",
-        "ground_z:=-0.8",
+        # 台架原点在雷达处，LIO 原点在其内置 IMU 处，两者相差约 44 mm 高度。
+        "ground_z:=-0.75588" if cfg.lidar else "ground_z:=-0.8",
         "model:=" + str(Path(cfg.model).resolve()),
         f"port:={cfg.port}",
         "output:=" + str(folder),
@@ -203,7 +218,7 @@ def main():
 
         try:
             spawn(args)
-            for _ in range(120):
+            for _ in range(300):
                 try:
                     with urlopen(base + "/state", timeout=0.5):
                         break
@@ -211,7 +226,7 @@ def main():
                     time.sleep(0.3)
             else:
                 raise RuntimeError("操作端未启动，见 " + str(folder))
-            spawn(
+            player = spawn(
                 [
                     "ros2",
                     "bag",
@@ -224,13 +239,39 @@ def main():
                 ]
             )
             end = time.monotonic() + max(45.0, 22.0 / cfg.rate)
+            first_stamp = None
             while time.monotonic() < end:
+                if player.poll() not in (None, 0):
+                    raise RuntimeError(
+                        f"rosbag2 播放失败，请查看 {folder / 'launch.log'}"
+                    )
                 state = json.load(urlopen(base + "/state", timeout=2))
-                if state.get("points") and state.get("path") and state.get("pose"):
+                pose = state.get("pose")
+                moved = pose and (cfg.lidar or np.linalg.norm(pose[:2]) > 0.28)
+                stamp = state.get("pose_stamp")
+                if (
+                    state.get("points")
+                    and pose
+                    and stamp is not None
+                    and first_stamp is None
+                ):
+                    first_stamp = stamp
+                mapping_span = (
+                    stamp - first_stamp
+                    if stamp is not None and first_stamp is not None
+                    else 0.0
+                )
+                ready = (
+                    mapping_span >= 3.0 if cfg.mapping_only else bool(state.get("path"))
+                )
+                if state.get("points") and ready and moved:
                     break
                 time.sleep(0.25)
             else:
-                raise RuntimeError("未收到完整回放输出，见 " + str(folder))
+                raise RuntimeError(
+                    f"回放未达标，点数 {len(state.get('points', []))}，"
+                    f"路径顶点 {len(state.get('path', []))}，位姿 {state.get('pose')}，见 {folder}"
+                )
             import rclpy
             from rclpy.context import Context
             from rclpy.node import Node
@@ -267,11 +308,18 @@ def main():
                 )
                 with urlopen(req) as reply:
                     assert reply.status == 202
-                time.sleep(0.4)
-                assert json.load(urlopen(base + "/state"))["reason"] == wanted
+                limit = time.monotonic() + max(5.0, 0.5 / cfg.rate)
+                while json.load(urlopen(base + "/state"))["reason"] != wanted:
+                    if time.monotonic() >= limit:
+                        raise AssertionError(f"等待状态超时 {wanted}")
+                    time.sleep(0.1)
                 checks.append(wanted)
             report = {
-                "输入": "离线合成 rosbag2",
+                "输入": "静止 Livox rosbag2" if cfg.lidar else "移动深度相机 rosbag2",
+                "规划器": cfg.planner,
+                "验收": "雷达建图与联锁"
+                if cfg.mapping_only
+                else "地图、可通行路径与联锁",
                 "显示点": len(state["points"]),
                 "路径顶点": len(state["path"]),
                 "位姿": state["pose"],

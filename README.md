@@ -1,6 +1,6 @@
 # ELF 3 三维建图与探索
 
-**未在真机验证。** 本工程在独立的 `/elf3_map` 命名空间接入 ELF 3。默认 dry-run（试运行），启动后处于人工接管状态。已在 Windows 上实际运行 ROS 2 Humble、官方 31 轴 URDF、合成点云和 rosbag2 回放，并在 Ubuntu 22.04 Docker 容器中构建本包、执行算法测试。实机 MID-360s、完整 Point-LIO 与 Nav2 探索链路的现场验收仍待完成。
+**未在真机验证。** 工程在独立的 `/elf3_map` 命名空间接入 ELF 3。默认 dry-run（试运行），启动后处于人工接管状态。Ubuntu 22.04 容器和 Windows 原生 ROS 2 Humble 都通过了移动深度相机的合成 rosbag2 回放。实机雷达、导航和运控联锁仍待现场验收。
 
 [打开五视角离线回放](evidence/replay.html) · [RViz2 模型与点云叠加实拍](evidence/rviz-demo.png) · [操作面板截图](evidence/panel-demo.png) · [自体滤波对比](evidence/filter-comparison.svg)
 
@@ -87,7 +87,8 @@ ros2 service call /elf3_map/save_map std_srvs/srv/Trigger '{}'
 
 ```bash
 bash scripts/replay_test.sh
-bash scripts/replay_test.sh --lidar  # 需先加载厂商消息与 Point-LIO，合成静止雷达台架
+bash scripts/replay_test.sh --lidar --mapping-only --rate 0.09  # 使用厂商消息与 Point-LIO 验证静止雷达台架
+bash scripts/replay_test.sh --planner nav2  # 需要 explore_lite 和 Nav2 规划依赖
 bash scripts/bag.sh record
 bash scripts/bag.sh play runs/实际包目录
 bash scripts/field_benchmark.sh
@@ -97,13 +98,20 @@ bash scripts/field_benchmark.sh
 
 | 检查 | 本次结果与记录 |
 |---|---|
-| 构建与测试 | Ubuntu 22.04 Docker、Humble 本包 colcon 构建；Windows Humble 构建与 rosbag 回放；[回放结果](evidence/rosbag-smoke.json) |
+| 构建与回放 | Ubuntu 22.04 Docker 的 Humble 构建通过，9 项自动化测试通过。移动深度相机回放输出平面位姿约 (0.340, 0.080) m，路径有 2 个顶点，物理速度发布者为 0。[构建](evidence/colcon-linux.log) · [Ubuntu 回放](evidence/rosbag-linux.json) · [Windows 回放](evidence/rosbag-smoke.json) |
+| 厂商 Point-LIO | Ubuntu 容器加载官方 v261208 amd64 二进制与 Livox 消息。静止雷达包回放中测得连续位姿、合图及 3,292 个显示点。该次观测未形成可通行路径。软件急停锁存、恢复被拦截、复位回人工接管，物理速度发布者为 0。[雷达回放](evidence/rosbag-lidar.json) |
+| 雷达回放性能 | QEMU 软件模拟处理器、0.09 倍速回放，24.34 s 窗口内接收 8 帧里程计。按首末消息的墙钟间隔为 0.335 Hz，按消息时间为 3.684 Hz。Point-LIO 约占 98.5% 单核、40.3 MiB；地图按消息时间为 2.632 Hz。[原始采样](evidence/lidar-runtime.json) |
+| 完整边界规划 | 移动深度相机包中，explore_lite 选取边界，Nav2 返回 26 个顶点，通行校验与平滑后输出 2 个。另一轮 0.15 倍速回放中，已校验路径按消息时间约 4 Hz；候选路径话题会重复发布同一路线。[规划日志](evidence/nav2-planner.log) · [验收](evidence/rosbag-nav2.json) · [测频](evidence/nav2-runtime.json) |
+| 雷达与 Nav2 同时启动 | 同一静止包用完整栈回放，规划器激活，建图与联锁验收通过，路径为空。两轮静止回放在各自验收时刻的 X 坐标分别为 −0.030 m 和 +0.112 m，相差约 0.14 m，尚须用带地面真值的轨迹评估定位精度。本轮 Nav2 规划服务约 7.7% 单核、36.7 MiB。[回放](evidence/rosbag-lidar-nav2.json) · [各进程资源](evidence/lidar-nav2-runtime.json) |
 | 三维配准 | 五个带已知姿态的合成视角，验证 0.16 m、0.32 m 高度及地图导出；耗时、误差与输入规模见 [基准](evidence/benchmark.json) |
 | 人体滤除 | 官方模型三个关节姿态，每姿态 7,040 个机器人表面点，均被剔除。每姿态另有 12,500 个环境点，特意贴近脚底与手侧，误删率 1.63%～2.06%；[标注统计](evidence/self-filter.json) |
 | 端到端频率 | Windows 原生 Humble、Ryzen 9 7945HX、无独显算法计算，15 s 合成深度流。滤后 5.00 Hz、地图 3.86 Hz、路径 3.84 Hz；合图节点约 12.1% 单核、111.2 MiB 常驻内存。[进程与话题记录](evidence/ros-runtime.json) |
+| 浏览器 | 本机浏览器实测约 2.72 次重绘/秒，画面显示 4,020 个点。[浏览器记录](evidence/web-runtime.json) |
 | 尚待实机 | i7-1370P 上 Point-LIO 输出频率、完整 Nav2 边界任务、负载下最坏时延、同步/颈部外参、实景自体误删率、续航及人工接管制动距离 |
 
 对照 [算法与坐标系](docs/algorithm.md)、[默认决策与推翻条件](docs/decisions.md) 和 [进度记录](docs/progress.md)。目前保守地要求足底和上方净空观测，开阔无顶棚、稀疏回波或未知区域会无路可走。俯视图里的路径仅表示已观测的几何可行性。实机地图精度、走楼梯能力和机器人速度接口仍需独立验收。
+
+本机已保留两个可直接回放的包。移动深度相机在 `runs/verified-replay/sensor-bag`。静止雷达在 `runs/verified-lidar/sensor-bag`，含 176 帧扫描与 3,600 条雷达 IMU 消息。可用 `bash scripts/replay_test.sh --lidar --mapping-only --rate 0.09 --bag runs/verified-lidar/sensor-bag` 复用已验收的雷达输入。两个数据包都可由脚本重新生成。在 Windows 原生 Humble 下，SQLite 录包插件遇到中文路径可能无法打开数据包，可用仅含 ASCII 字符的替代盘符传入 `--bag` 和 `ELF3_TEST_OUTPUT`。Ubuntu 容器直接使用挂载路径。
 
 ## 参考来源
 

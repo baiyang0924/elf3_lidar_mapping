@@ -6,6 +6,7 @@ from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import PoseStamped, Twist, TwistStamped
 from nav_msgs.msg import Path
 from rclpy.node import Node
+from rclpy.time import Time
 from rclpy.qos import qos_profile_sensor_data as sq
 from sensor_msgs.msg import BatteryState, Imu, PointCloud2
 from std_msgs.msg import Bool, String
@@ -36,6 +37,7 @@ class Operator(Node):
         )
         self.sent = False
         self.wanted = Twist()
+        self.pose_stamp = None
         self.data = dict(
             mode=self.mode, points=[], path=[], pose=None, samples=[], battery=None
         )
@@ -111,7 +113,8 @@ class Operator(Node):
     def pose(self, m):
         ok = m.header.frame_id == "elf3_world" and fresh(self, m.header.stamp, 0.5)
         self.gate.update("定位", ok)
-        if ok:
+        if m.header.frame_id == "elf3_world" and fresh(self, m.header.stamp, 2.0):
+            self.pose_stamp = Time.from_msg(m.header.stamp)
             p, q = m.pose.position, m.pose.orientation
             self.data["pose"] = [
                 p.x,
@@ -182,9 +185,14 @@ class Operator(Node):
                 armed=self.gate.armed,
                 reason=reason or "联锁就绪",
                 saved=self.saved,
+                pose_stamp=None
+                if self.pose_stamp is None
+                else self.pose_stamp.nanoseconds * 1e-9,
                 age=None
-                if "定位" not in self.gate.data
-                else round(now - self.gate.data["定位"][0], 2),
+                if self.pose_stamp is None
+                else round(
+                    (self.get_clock().now() - self.pose_stamp).nanoseconds * 1e-9, 2
+                ),
             )
             with self.panel.lock:
                 self.panel.state = dict(self.data)

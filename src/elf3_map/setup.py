@@ -8,8 +8,10 @@ setup(
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/elf3_map"]),
         ("share/elf3_map", ["package.xml"]),
-    ]
-    + [("share/elf3_map/" + d, glob(d + "/*")) for d in ("launch", "config", "web")],
+        ("share/elf3_map/launch", glob("launch/*.launch.py")),
+        ("share/elf3_map/config", glob("config/*.yaml") + glob("config/*.rviz")),
+        ("share/elf3_map/web", glob("web/*.html")),
+    ],
     entry_points={
         "console_scripts": [
             "filter = elf3_map.filter_node:main",

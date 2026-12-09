@@ -223,7 +223,9 @@ class Mapper(Node):
         if not self.pending:
             return
         msg = self.pending[-1]
-        if not fresh(self, msg.header.stamp, 0.55):
+        # LIO 按扫描时间输出，有时会缓冲多帧。合图允许对齐的历史观测，
+        # 速度与支撑仍携带原测量时间，由执行端按更短的实时期限独立检查。
+        if not fresh(self, msg.header.stamp, 2.0 if self.mode == "lidar" else 0.55):
             self.pending.clear()
             return
         try:

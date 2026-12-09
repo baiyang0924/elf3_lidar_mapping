@@ -18,5 +18,7 @@
 | 12-09 | 无 MID-360s 时以 D435i 点云和 GICP 退化运行 | 当前硬件约束下仍可获得限距离地图 | 相机视觉惯性里程计 | 有完整相机内外参和同步数据并通过对照 |
 | 12-09 | 本次走路径 C，依赖构建与系统栈隔离 | 无已配置真机 SSH；可在本机进行 Humble 和 Ubuntu 容器验证 | A 真机、B WSL2 先回放 | 有同域机器人和经授权的 SSH 配置 |
 | 12-09 | 为子节点设置单线程 BLAS、两线程 OpenMP 和被动等待 | 桌面实测数值库线程自旋造成高 CPU | 按算子重新分配线程 | 同数据包 CPU 和端到端时延有更优配置 |
+| 12-09 | 雷达合图可接收 2 s 内已对时的历史观测，速度联锁仍要求 0.5 s 内位姿 | 官方二进制在减速回放中缓冲多帧；按消息自身时间可正确合图 | 统一收紧时限会丢失可用地图帧 | 板端测得更低的估计延迟且高负载回放通过 |
+| 12-09 | 规划起点取带测量时间的躯干位姿，边界查询允许等待 TF 2 s | 回放中边界查询的当前时刻会领先最近点云，Nav2 可接受显式规划起点 | 等待下一次定位，再向规划器索取当前起点 | 现场轨迹时序验证证明其他做法更稳定 |
 
 许可证依据固定版本各组件的许可文件。Point-LIO 的 LICENSE 和其内嵌依赖须分别保留，本仓库通过外部依赖接入。[厂商导航源码](https://github.com/bxirobotics/bxi_nav/tree/be78c46ff004c936ef0feb2d9d4084c29420cfb3) · [small_gicp](https://github.com/koide3/small_gicp) · [fast_gicp](https://github.com/koide3/fast_gicp) · [explore_lite 固定版本](https://github.com/robo-friends/m-explore-ros2/tree/5582e7dd810e66c720f318f9c0fc0c89a6737d7c)

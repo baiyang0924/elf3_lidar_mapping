@@ -1,5 +1,6 @@
 Starting >>> elf3_map
-Finished <<< elf3_map [10.4s]
-Summary: 1 package finished [13.5s]
-8 passed in 11.69s
-Successfully tagged elf3-demo:latest
+Finished <<< elf3_map [6.81s]
+
+Summary: 1 package finished [8.60s]
+.........                                                                [100%]
+9 passed in 6.25s

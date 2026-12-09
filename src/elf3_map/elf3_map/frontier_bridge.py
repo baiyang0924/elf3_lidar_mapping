@@ -43,6 +43,9 @@ class Bridge(Node):
         result = NavigateToPose.Result()
         try:
             goal = handle.request.pose
+            self.get_logger().info(
+                f"收到边界目标 ({goal.pose.position.x:.2f}, {goal.pose.position.y:.2f})"
+            )
             g = self.grid
             if (
                 g is None
@@ -71,7 +74,10 @@ class Bridge(Node):
             req = ComputePathToPose.Goal()
             req.goal = goal
             req.goal.pose.position.x, req.goal.pose.position.y = target.tolist()
-            req.goal.header.stamp = self.get_clock().now().to_msg()
+            # 使用实际观测位姿作为起点，避免规划器把“现在”外推到最近一次扫描之后。
+            req.use_start = True
+            req.start = self.pose
+            req.goal.header.stamp = req.start.header.stamp
             req.planner_id = "GridBased"
 
             def wait(future):
@@ -92,12 +98,14 @@ class Bridge(Node):
             candidate = wait(planning.get_result_async()).result.path
             if len(candidate.poses) < 2:
                 raise ValueError("没有候选路径")
+            self.get_logger().info(f"Nav2 返回 {len(candidate.poses)} 个路径顶点")
             end = time.monotonic() + 45.0
             while rclpy.ok() and time.monotonic() < end and self.active is handle:
                 if handle.is_cancel_requested:
                     handle.canceled()
                     return result
-                if not self.pose or not fresh(self, self.pose.header.stamp, 0.6):
+                if not self.pose or not fresh(self, self.pose.header.stamp, 2.0):
+                    self.get_logger().warning("位姿超时，撤回规划路径")
                     break
                 pos = self.pose.pose.position
                 if np.linalg.norm(target - [pos.x, pos.y]) < 0.15:
@@ -124,6 +132,8 @@ def main():
     executor.add_node(node)
     try:
         executor.spin()
+    except KeyboardInterrupt:
+        pass
     finally:
         executor.shutdown()
         node.destroy_node()

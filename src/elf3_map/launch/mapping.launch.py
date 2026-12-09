@@ -126,7 +126,11 @@ def nodes(context):
             lid_topic="lidar_filtered",
             imu_topic=os.getenv("ELF3_IMU_TOPIC", "/livox/imu"),
         )
-        params["pcd_save"]["pcd_save_en"] = False
+        if "pcd_save" in params:
+            params["pcd_save"]["pcd_save_en"] = False
+        # 新版厂商安装包允许配置里程计参考系，旧版源码固定为 map。
+        if "world_frame" in params["publish"]:
+            params["publish"]["world_frame"] = "map"
         params["publish"]["tf_send_en"] = False
         mapper.update(
             extrinsic_t=params["mapping"]["extrinsic_T"],
@@ -180,6 +184,7 @@ def nodes(context):
                         robot_base_frame="torso_link",
                         return_to_init=False,
                         costmap_topic="/elf3_map/grid",
+                        transform_tolerance=2.0,
                         planner_frequency=0.5,
                         min_frontier_size=0.45,
                     ),

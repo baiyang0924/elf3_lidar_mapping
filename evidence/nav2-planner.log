@@ -1,0 +1,3 @@
+[frontier_bridge-7] [INFO] [1796809244.761126572] [elf3_map.frontier_bridge]: Nav2 返回 26 个路径顶点
+[frontier_bridge-7] [INFO] [1796809259.716707172] [elf3_map.frontier_bridge]: 收到边界目标 (-1.14, 1.16)
+[frontier_bridge-7] [INFO] [1796809259.840090596] [elf3_map.frontier_bridge]: Nav2 返回 30 个路径顶点
